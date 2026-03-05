@@ -75,6 +75,17 @@ class BaseExperiment(object):
         epochend_callback = EpochEndCallback()
 
         callbacks = [setup_callback, ckpt_callback, epochend_callback]
+        # from lightning.pytorch.callbacks import EarlyStopping
+        # early_stop_callback = EarlyStopping(
+            # monitor=args.metric_for_bestckpt,      
+            # mode='min',                            
+            # patience=10,                           
+            # min_delta=0.0001,                      
+            # verbose=True,                          
+            # strict=True,                          
+        # )
+        # callbacks.append(early_stop_callback)
+        
         if args.sched:
             callbacks.append(lc.LearningRateMonitor(logging_interval=None))
         return callbacks, save_dir
@@ -119,7 +130,7 @@ class BaseExperiment(object):
             _tmp_input = torch.ones(1, args.total_length, Hp, Wp, Cp).to(device)
             _tmp_flag = torch.ones(1, args.aft_seq_length - 1, Hp, Wp, Cp).to(device)
             input_dummy = (_tmp_input, _tmp_flag)
-        elif args.method in ['swinlstm_d', 'swinlstm_b']:
+        elif args.method in ['swinlstm_d', 'swinlstm_b','vmrnn_d','vmrnn_b']:
             input_dummy = torch.ones(1, self.args.total_length, H, W, C).to(device)
         elif args.method == 'predrnnv2':
             Hp, Wp = H // args.patch_size, W // args.patch_size

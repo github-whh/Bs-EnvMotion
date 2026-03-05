@@ -13,7 +13,7 @@ def create_parser():
                         help='Whether to use distributed training (DDP)')
     parser.add_argument('--res_dir', default='work_dirs', type=str)
     parser.add_argument('--ex_name', '-ex', default='Debug', type=str)
-    parser.add_argument('--fp16', action='store_true', default=False,
+    parser.add_argument('--fp16', action='store_true', default=True,
                         help='Whether to use Native AMP for mixed precision training (PyTorch=>1.6.0)')
     parser.add_argument('--torchscript', action='store_true', default=False,
                         help='Whether to use torchscripted model')
@@ -25,12 +25,12 @@ def create_parser():
                         help='whether to set deterministic options for CUDNN backend (reproducable)')
 
     # dataset parameters
-    parser.add_argument('--batch_size', '-b', default=16, type=int, help='Training batch size')
-    parser.add_argument('--val_batch_size', '-vb', default=16, type=int, help='Validation batch size')
-    parser.add_argument('--num_workers', default=4, type=int)
+    parser.add_argument('--batch_size', '-b', default=8, type=int, help='Training batch size')
+    parser.add_argument('--val_batch_size', '-vb', default=4, type=int, help='Validation batch size')
+    parser.add_argument('--num_workers', default=8, type=int)
     parser.add_argument('--data_root', default='./data')
-    parser.add_argument('--dataname', '-d', default='mmnist', type=str,
-                        choices=['bair', 'mfmnist', 'mmnist', 'mmnist_cifar', 'noisymmnist', 'taxibj', 'human',
+    parser.add_argument('--dataname', '-d', default='movingcar', type=str,
+                        choices=['bair', 'mfmnist', 'mmnist', 'mmnist_cifar', 'movingcar', 'noisymmnist', 'taxibj', 'human',
                                 'kth', 'kth20', 'kth40', 'kitticaltech', 'kinetics', 'kinetics400', 'kinetics600',
                                 'weather', 'weather_t2m_5_625', 'weather_mv_4_28_s6_5_625', 'weather_mv_4_4_s6_5_625',
                                 'weather_r_5_625', 'weather_uv10_5_625', 'weather_tcc_5_625', 'weather_t2m_1_40625',
@@ -48,11 +48,11 @@ def create_parser():
                         help='Whether to drop the last batch in the val data loading')
 
     # method parameters
-    parser.add_argument('--method', '-m', default='SimVP', type=str,
+    parser.add_argument('--method', '-m', default='simvp', type=str,
                         choices=['ConvLSTM', 'convlstm', 'E3DLSTM', 'e3dlstm', 'MAU', 'mau', 'MIM', 'mim', 
                                 'PhyDNet', 'phydnet', 'PredRNN', 'predrnn', 'PredRNNpp',  'predrnnpp', 
                                 'PredRNNv2', 'predrnnv2', 'SimVP', 'simvp', 'TAU', 'tau', 'MMVP', 'mmvp', 
-                                'SwinLSTM', 'swinlstm', 'swinlstm_d', 'swinlstm_b'],
+                                'SwinLSTM', 'swinlstm', 'swinlstm_d', 'swinlstm_b', 'VMRNN','vmrnn_d', 'vmrnn_b'],
                         help='Name of video prediction method to train (default: "SimVP")')
     parser.add_argument('--config_file', '-c', default=None, type=str,
                         help='Path to the default config file')
@@ -64,7 +64,7 @@ def create_parser():
                         help='Whether to allow overwriting the provided config file with args')
 
     # Training parameters (optimizer)
-    parser.add_argument('--epoch', '-e', default=None, type=int, help='end epochs (default: 200)')
+    parser.add_argument('--epoch', '-e', default=None, type=int, help='end epochs (default: 400)')
     parser.add_argument('--log_step', default=1, type=int, help='Log interval by step')
     parser.add_argument('--opt', default='adam', type=str, metavar='OPTIMIZER',
                         help='Optimizer (default: "adam"')
@@ -118,18 +118,18 @@ def default_parser():
         'dist': False,
         'res_dir': 'work_dirs',
         'ex_name': 'Debug',
-        'fp16': False,
+        'fp16': True,
         'torchscript': False,
         'seed': 42,
         'fps': False,
         'test': False,
         'deterministic': False,
         # dataset parameters
-        'batch_size': 16,
-        'val_batch_size': 16,
-        'num_workers': 4,
+        'batch_size': 8,
+        'val_batch_size': 4,
+        'num_workers': 8,
         'data_root': './data',
-        'dataname': 'mmnist',
+        'dataname': 'movingcar',
         'pre_seq_length': 10,
         'aft_seq_length': 10,
         'total_length': 20,
@@ -144,7 +144,7 @@ def default_parser():
         'drop_path': 0,
         'overwrite': False,
         # Training parameters (optimizer)
-        'epoch': 200,
+        'epoch': 400,
         'log_step': 1,
         'opt': 'adam',
         'opt_eps': None,

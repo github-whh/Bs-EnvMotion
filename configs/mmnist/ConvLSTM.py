@@ -13,9 +13,9 @@ sampling_changing_rate = 0.00002
 num_hidden = '128,128,128,128'
 filter_size = 5
 stride = 1
-patch_size = 4
+patch_size = 2
 layer_norm = 0
 # training
-lr = 5e-4
+lr = 1e-3
 batch_size = 16
 sched = 'onecycle'

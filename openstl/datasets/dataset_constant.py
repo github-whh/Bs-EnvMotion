@@ -38,6 +38,14 @@ dataset_parameters = {
         'data_name': 'noisymmnist',
         'metrics': ['mse', 'mae', 'ssim', 'psnr'],
     },
+    'movingcar': {
+        'in_shape': [10, 1, 256, 256],
+        'pre_seq_length': 10,
+        'aft_seq_length': 10,
+        'total_length': 20,
+        'data_name': 'movingcar',
+        'metrics': ['mse', 'mae', 'ssim', 'psnr'],
+    },
     'taxibj': {
         'in_shape': [4, 2, 32, 32],
         'pre_seq_length': 4,
