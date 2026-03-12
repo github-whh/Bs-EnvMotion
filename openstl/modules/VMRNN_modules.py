@@ -29,6 +29,9 @@ class VMRNNCell(nn.Module):
                 d_state=d_state, **kwargs)
             for i in range(depth))
 
+        # 添加独立的 LSTM 门控投影（4 个门：i, f, g, o）
+        self.gate_proj = nn.Linear(hidden_dim, hidden_dim * 4)
+
     def forward(self, xt, hidden_states):
         if hidden_states is None:
             B, L, C = xt.shape
@@ -36,23 +39,33 @@ class VMRNNCell(nn.Module):
             cx = torch.zeros(B, L, C).to(xt.device)
         else:
             hx, cx = hidden_states
-        
+
         outputs = []
         for index, layer in enumerate(self.VSBs):
             if index == 0:
                 x = layer(xt, hx)
                 outputs.append(x)
             else:
-                x = layer(outputs[-1], None)  # Assuming VSB does not use hx for layers after the first
+                # 修复：让所有层都接收 hx，而不是只有第一层
+                x = layer(outputs[-1], hx)
                 outputs.append(x)
-                
+
         o_t = outputs[-1]
-        Ft = torch.sigmoid(o_t)
 
-        cell = torch.tanh(o_t)
+        # 修复：使用独立的 4 个 LSTM 门控
+        gates = self.gate_proj(o_t)
+        i_t, f_t, g_t, o_gate = gates.chunk(4, dim=-1)
 
-        Ct = Ft * (cx + cell)
-        Ht = Ft * torch.tanh(Ct)
+        # 标准 LSTM 门控机制
+        i_t = torch.sigmoid(i_t)      # 输入门
+        f_t = torch.sigmoid(f_t)      # 遗忘门
+        g_t = torch.tanh(g_t)         # cell 候选值
+        o_gate = torch.sigmoid(o_gate)  # 输出门
+
+        # Cell 状态更新
+        Ct = f_t * cx + i_t * g_t
+        # 隐藏状态输出
+        Ht = o_gate * torch.tanh(Ct)
 
         return Ht, (Ht, Ct)
     
@@ -60,11 +73,12 @@ class VSB(VSSBlock):
     def __init__(
         self,
         hidden_dim: int = 0,
-        input_resolution: tuple = (224, 224), 
+        input_resolution: tuple = (224, 224),
         drop_path: float = 0,
         norm_layer: Callable[..., nn.Module] = partial(nn.LayerNorm, eps=1e-6),
         attn_drop_rate: float = 0,
         d_state: int = 16,
+        mlp_ratio: float = 4.0,  # 新增：FFN 扩展比例
         **kwargs
     ):
         super().__init__(
@@ -79,11 +93,20 @@ class VSB(VSSBlock):
         self.linear = nn.Linear(hidden_dim * 2, hidden_dim)
         self.input_resolution = input_resolution
 
+        # 新增：添加 FFN（前馈网络）
+        self.ln_2 = norm_layer(hidden_dim)
+        mlp_hidden_dim = int(hidden_dim * mlp_ratio)
+        self.mlp = nn.Sequential(
+            nn.Linear(hidden_dim, mlp_hidden_dim),
+            nn.GELU(),
+            nn.Linear(mlp_hidden_dim, hidden_dim),
+        )
+
     def forward(self, x, hx=None):
         H, W = self.input_resolution
         B, L, C = x.shape
         assert L == H * W, "input feature has wrong size"
-        
+
         shortcut = x
         x = self.ln_1(x)
 
@@ -91,13 +114,16 @@ class VSB(VSSBlock):
             hx = self.ln_1(hx)
             x = torch.cat((x, hx), dim=-1)
             x = self.linear(x)
-            
-        x = x.view(B, H, W, C) 
+
+        x = x.view(B, H, W, C)
 
         x = self.drop_path(self.self_attention(x))
- 
+
         x = x.view(B, H * W, C)
         x = shortcut + x
+
+        # 新增：添加 FFN 分支
+        x = x + self.drop_path(self.mlp(self.ln_2(x)))
 
         return x
 

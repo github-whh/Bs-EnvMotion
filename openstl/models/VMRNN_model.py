@@ -81,12 +81,24 @@ class VMRNN_B_Model(nn.Module):
         states = None
         next_frames = []
         last_frame = input_frames[:, -1]
-        
+
+        # 获取 scheduled sampling 参数
+        sampling_ratio = kwargs.get('sampling_ratio', 0.0)
+
         for i in range(T - 1):
-            output, states = self.ST(input_frames[:, i], states) 
+            # Scheduled Sampling: 训练时以 sampling_ratio 概率使用预测值
+            if self.training and i > 0 and torch.rand(1).item() < sampling_ratio:
+                # 使用上一步的预测值（detach 避免梯度回传）
+                input_frame = next_frames[-1].detach()
+            else:
+                # 使用真实值
+                input_frame = input_frames[:, i]
+
+            output, states = self.ST(input_frame, states)
             next_frames.append(output)
+
         for i in range(total_T - T):
-            output, states = self.ST(last_frame, states) 
+            output, states = self.ST(last_frame, states)
             next_frames.append(output)
             last_frame = output
 
