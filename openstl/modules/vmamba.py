@@ -19,13 +19,6 @@ try:
 except:
     pass
 
-# an alternative for mamba_ssm
-try:
-    from selective_scan import selective_scan_fn as selective_scan_fn_v1
-    from selective_scan import selective_scan_ref as selective_scan_ref_v1
-except:
-    pass
-
 
 def flops_selective_scan_ref(B=1, L=256, D=768, N=16, with_D=True, with_Z=False, with_Group=True, with_complex=False):
     """
@@ -700,7 +693,6 @@ class VSSM(nn.Module):
 
 # APIs with VMamba2Dp =================
 def check_vssm_equals_vmambadp():
-    from bak.vmamba_bak1 import VMamba2Dp
 
     # test 1 True =================================
     torch.manual_seed(time.time()); torch.cuda.manual_seed(time.time())

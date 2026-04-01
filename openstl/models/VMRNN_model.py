@@ -64,11 +64,12 @@ class VMRNN_B_Model(nn.Module):
         T, C, H, W = configs.in_shape
         assert H == W, 'Only support H = W for image input'
         self.configs = configs
-        self.ST = MSTConvert(img_size=H, patch_size=configs.patch_size, in_chans=C, 
+        self.ST = MSTConvert(img_size=H, patch_size=configs.patch_size, in_chans=C,
                              embed_dim=configs.embed_dim, depths=configs.depths,
-                             num_heads=configs.num_heads, window_size=configs.window_size, 
-                             drop_rate=configs.drop_rate, attn_drop_rate=configs.attn_drop_rate, 
-                             drop_path_rate=configs.drop_path_rate,**kwargs)
+                             num_heads=configs.num_heads, window_size=configs.window_size,
+                             drop_rate=configs.drop_rate, attn_drop_rate=configs.attn_drop_rate,
+                             drop_path_rate=configs.drop_path_rate,
+                             rnn_type=getattr(configs, 'rnn_type', 'lstm'), **kwargs)
         self.MSE_criterion = nn.MSELoss()
 
     def forward(self, frames_tensor, **kwargs):

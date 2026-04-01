@@ -116,7 +116,6 @@ bash
 data
 data_set
 output/
-work_dirs/
 workspace/
 tools/exp_bash/
 pretrains
@@ -139,3 +138,10 @@ configs_test/
 api/test.py
 configs/kinetics/simvp
 configs/bair/simvp
+
+work_dirs*/
+work_dirs/
+Buildings_Png/
+visualization/outputs/
+
+OpenSTL.zip

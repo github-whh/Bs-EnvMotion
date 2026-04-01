@@ -66,10 +66,13 @@ class VMRNN_B(Base_method):
 
         # 计算 Scheduled Sampling 采样率（线性增长）
         # 从 0 逐渐增长到 0.5，在训练的前 60% 完成增长
+        use_scheduled_sampling = getattr(self.hparams, 'use_scheduled_sampling', True)
         max_sampling_ratio = 0.5
         warmup_ratio = 0.6  # 前 60% 的训练步数用于 warm-up
 
-        if hasattr(self.trainer, 'max_steps') and self.trainer.max_steps > 0:
+        if not use_scheduled_sampling:
+            sampling_ratio = 0
+        elif hasattr(self.trainer, 'max_steps') and self.trainer.max_steps > 0:
             total_steps = self.trainer.max_steps
             current_step = self.global_step
             warmup_steps = int(total_steps * warmup_ratio)

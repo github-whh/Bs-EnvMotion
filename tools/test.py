@@ -2,7 +2,8 @@
 
 import warnings
 warnings.filterwarnings('ignore')
-
+import sys
+sys.path.append('/home/haohan/OpenSTL/OpenSTL/')
 from openstl.api import BaseExperiment
 from openstl.utils import (create_parser, default_parser, get_dist_info, load_config,
                            update_config)
@@ -11,7 +12,9 @@ from openstl.utils import (create_parser, default_parser, get_dist_info, load_co
 if __name__ == '__main__':
     args = create_parser().parse_args()
     config = args.__dict__
-
+    args.config_file = '/home/haohan/OpenSTL/OpenSTL/configs/movingcar/vmrnn_b.py'
+    args.ex_name = 'Car_VMLSTM_B3'
+    args.test = True
     assert args.config_file is not None, "Config file is required for testing"
     config = update_config(config, load_config(args.config_file),
                            exclude_keys=['method', 'val_batch_size'])
@@ -25,3 +28,4 @@ if __name__ == '__main__':
     rank, _ = get_dist_info()
 
     exp.test()
+    

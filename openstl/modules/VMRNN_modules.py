@@ -1,4 +1,5 @@
 import torch
+import math
 import torch.nn as nn
 from functools import partial
 from timm.models.swin_transformer import PatchEmbed
@@ -9,7 +10,7 @@ from typing import Optional, Callable
 
 class VMRNNCell(nn.Module):
     def __init__(self, hidden_dim, input_resolution, num_heads, window_size, depth,
-                 drop=0., attn_drop=0., drop_path=0., norm_layer=nn.LayerNorm, d_state=16, **kwargs):
+                 drop=0., attn_drop=0., drop_path=0., norm_layer=nn.LayerNorm, d_state=16, rnn_type='lstm', **kwargs):
         """
         Args:
         hidden_dim: Dimension of the hidden layer.
@@ -20,8 +21,10 @@ class VMRNNCell(nn.Module):
         drop, attn_drop, drop_path: Parameters for VSB.
         norm_layer: Normalization layer.
         d_state: State dimension for SS2D in VSB.
+        rnn_type: 'lstm' (default) or 'rnn'.
         """
         super(VMRNNCell, self).__init__()
+        self.rnn_type = rnn_type.lower()
 
         self.VSBs = nn.ModuleList(
             VSB(hidden_dim=hidden_dim, input_resolution=input_resolution,
@@ -29,8 +32,14 @@ class VMRNNCell(nn.Module):
                 d_state=d_state, **kwargs)
             for i in range(depth))
 
-        # 添加独立的 LSTM 门控投影（4 个门：i, f, g, o）
-        self.gate_proj = nn.Linear(hidden_dim, hidden_dim * 4)
+        if self.rnn_type == 'lstm':
+            # 4 个门：i, f, g, o
+            self.gate_proj = nn.Linear(hidden_dim, hidden_dim * 4)
+        elif self.rnn_type == 'rnn':
+            # 简单 tanh RNN：h_t = tanh(W * o_t)
+            self.gate_proj = nn.Linear(hidden_dim, hidden_dim)
+        else:
+            raise ValueError(f"Unsupported rnn_type: '{rnn_type}'. Choose 'lstm' or 'rnn'.")
 
     def forward(self, xt, hidden_states):
         if hidden_states is None:
@@ -46,26 +55,23 @@ class VMRNNCell(nn.Module):
                 x = layer(xt, hx)
                 outputs.append(x)
             else:
-                # 修复：让所有层都接收 hx，而不是只有第一层
                 x = layer(outputs[-1], hx)
                 outputs.append(x)
 
         o_t = outputs[-1]
 
-        # 修复：使用独立的 4 个 LSTM 门控
-        gates = self.gate_proj(o_t)
-        i_t, f_t, g_t, o_gate = gates.chunk(4, dim=-1)
-
-        # 标准 LSTM 门控机制
-        i_t = torch.sigmoid(i_t)      # 输入门
-        f_t = torch.sigmoid(f_t)      # 遗忘门
-        g_t = torch.tanh(g_t)         # cell 候选值
-        o_gate = torch.sigmoid(o_gate)  # 输出门
-
-        # Cell 状态更新
-        Ct = f_t * cx + i_t * g_t
-        # 隐藏状态输出
-        Ht = o_gate * torch.tanh(Ct)
+        if self.rnn_type == 'lstm':
+            gates = self.gate_proj(o_t)
+            i_t, f_t, g_t, o_gate = gates.chunk(4, dim=-1)
+            i_t = torch.sigmoid(i_t)
+            f_t = torch.sigmoid(f_t)
+            g_t = torch.tanh(g_t)
+            o_gate = torch.sigmoid(o_gate)
+            Ct = f_t * cx + i_t * g_t
+            Ht = o_gate * torch.tanh(Ct)
+        else:  # rnn
+            Ht = torch.tanh(self.gate_proj(o_t))
+            Ct = Ht  # 无 cell state，复用 Ht 占位保持接口一致
 
         return Ht, (Ht, Ct)
     
@@ -238,7 +244,8 @@ class PatchInflated(nn.Module):
                                        stride=stride, padding=padding, output_padding=output_padding)
         
         modules = []
-        for _ in range(patch_size // 4):
+        num_upsample = int(math.log2(patch_size)) - 1
+        for _ in range(num_upsample):
             modules.append(nn.ConvTranspose2d(in_channels=embed_dim, out_channels=embed_dim, kernel_size=(3, 3),
                                               stride=stride, padding=padding, output_padding=output_padding))
             modules.append(nn.GroupNorm(16, embed_dim))
@@ -291,27 +298,27 @@ class PatchExpanding(nn.Module):
         return x
     
 class MSTConvert(nn.Module):
-    def __init__(self, img_size, patch_size, in_chans, embed_dim, depths, num_heads, 
-                 window_size, drop_rate=0., attn_drop_rate=0., drop_path_rate=0.1, 
-                 norm_layer=nn.LayerNorm, d_state=16, flag=2):
+    def __init__(self, img_size, patch_size, in_chans, embed_dim, depths, num_heads,
+                 window_size, drop_rate=0., attn_drop_rate=0., drop_path_rate=0.1,
+                 norm_layer=nn.LayerNorm, d_state=16, flag=2, rnn_type='lstm'):
         super(MSTConvert, self).__init__()
 
         self.embed_dim = embed_dim
-        self.patch_embed = PatchEmbed(img_size=img_size, patch_size=patch_size, 
-                                      in_chans=in_chans, embed_dim=embed_dim, 
+        self.patch_embed = PatchEmbed(img_size=img_size, patch_size=patch_size,
+                                      in_chans=in_chans, embed_dim=embed_dim,
                                       norm_layer=norm_layer)
         patches_resolution = self.patch_embed.grid_size
 
         self.patch_inflated = PatchInflated(in_chans=in_chans, embed_dim=embed_dim,
                                             input_resolution=patches_resolution, patch_size=patch_size)
 
-
-        self.layer = VMRNNCell(hidden_dim=embed_dim, 
-                                   input_resolution=(patches_resolution[0], patches_resolution[1]), 
+        self.layer = VMRNNCell(hidden_dim=embed_dim,
+                                   input_resolution=(patches_resolution[0], patches_resolution[1]),
                                    depth=depths, num_heads=num_heads,
-                                   window_size=window_size, drop=drop_rate, 
-                                   attn_drop=attn_drop_rate, drop_path=drop_path_rate, 
-                                   norm_layer=norm_layer, d_state=d_state, flag=flag)
+                                   window_size=window_size, drop=drop_rate,
+                                   attn_drop=attn_drop_rate, drop_path=drop_path_rate,
+                                   norm_layer=norm_layer, d_state=d_state, flag=flag,
+                                   rnn_type=rnn_type)
 
     def forward(self, x, h=None):
         x = self.patch_embed(x)
