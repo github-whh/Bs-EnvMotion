@@ -13,7 +13,7 @@ if __name__ == '__main__':
     args = create_parser().parse_args()
     config = args.__dict__
     args.config_file = '/home/haohan/OpenSTL/OpenSTL/configs/movingcar/vmrnn_b.py'
-    args.ex_name = 'Car_VMLSTM_B3'
+    args.ex_name = 'Car_VMLSTM'
     args.test = True
     assert args.config_file is not None, "Config file is required for testing"
     config = update_config(config, load_config(args.config_file),

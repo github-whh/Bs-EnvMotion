@@ -89,7 +89,7 @@ def show_video_gif_multiple(input_frames, true_frames, pred_frames,
     )
     print(f"GIF saved → {out_path}  ({len(gif_frames)} frames @ {fps} fps)")
 
-def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n_frames_output=10, device='cuda'):
+def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n_frames_output=10, image_size=256, device='cuda'):
     """Load trained model and make prediction on specified sample"""
 
     # Load checkpoint
@@ -111,6 +111,8 @@ def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n
         if config[attribute] is None:
             config[attribute] = default_values[attribute]
 
+    # Ensure in_shape is set correctly for model initialization
+    config['in_shape'] = [n_frames_input, 1, image_size, image_size]
     config['device'] = device
     # Update args namespace with merged config
     for key, value in config.items():
@@ -122,7 +124,7 @@ def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n
         is_train=False,
         n_frames_input=n_frames_input,
         n_frames_output=n_frames_output,
-        image_size=config.get('in_shape', [10, 1, 64, 64])[-1],
+        image_size=image_size,
         use_augment=False,
         train_ratio=0.8
     )
@@ -130,8 +132,9 @@ def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n
     # Get specific sample
     input_frames, output_frames = test_set[idx]
 
-    # Add batch dimension, permute to (B, T, H, W, C) for VMRNN_B
-    input_frames = input_frames.unsqueeze(0).permute(0, 1, 3, 4, 2).to(device)
+    # Add batch dimension: dataset returns (T, C, H, W) -> (B, T, C, H, W)
+    # VMRNN_B.forward(batch_x, batch_y) handles BHWC conversion internally
+    input_frames = input_frames.unsqueeze(0).to(device)
     output_frames = output_frames.unsqueeze(0).to(device)
 
     # Load model
@@ -140,12 +143,12 @@ def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n
     exp.method.to(device)
     exp.method.eval()
 
-    # Make prediction
+    # Make prediction via VMRNN_B.forward (handles concat + BHWC permute internally)
     with torch.no_grad():
-        pred_frames = exp.method(input_frames)
+        pred_frames = exp.method(input_frames, output_frames)
 
-    # Convert to numpy
-    input_np = input_frames.permute(0, 1, 4, 2, 3).cpu().numpy()[0]  # back to (T, C, H, W)
+    # Convert to numpy: all are (B, T, C, H, W)
+    input_np = input_frames.cpu().numpy()[0]
     pred_np = pred_frames.cpu().numpy()[0]
     true_np = output_frames.cpu().numpy()[0]
 
@@ -179,12 +182,13 @@ def visualize_prediction(input_frames, pred_frames, true_frames, output_dir, idx
 
 def main():
     parser = argparse.ArgumentParser(description='Visualize VMRNN-B predictions on Moving Car dataset')
-    parser.add_argument('--checkpoint', type=str, default='/home/haohan/OpenSTL/OpenSTL/work_dirs*/Car_VMRNNB4/checkpoints/best.ckpt', help='Path to model checkpoint')
+    parser.add_argument('--checkpoint', type=str, default='/home/haohan/OpenSTL/OpenSTL/work_dirs/Car_VMLSTM/checkpoints/best.ckpt', help='Path to model checkpoint')
     parser.add_argument('--data_root', type=str, default='./data', help='Root directory of dataset')
-    parser.add_argument('--idx', type=int, default=0, help='Index of sample to visualize')
+    parser.add_argument('--idx', type=int, default=1, help='Index of sample to visualize')
     parser.add_argument('--n_frames_input', type=int, default=10, help='Number of input frames')
     parser.add_argument('--n_frames_output', type=int, default=10, help='Number of output frames')
-    parser.add_argument('--output_dir', type=str, default='./visualization/outputs', help='Output directory')
+    parser.add_argument('--image_size', type=int, default=256, help='Image size (width/height)')
+    parser.add_argument('--output_dir', type=str, default='./visualization/outputs/vmlstm', help='Output directory')
     parser.add_argument('--device', type=str, default='cuda', help='Device to use (cuda/cpu)')
 
     args = parser.parse_args()
@@ -199,6 +203,7 @@ def main():
         args.idx,
         args.n_frames_input,
         args.n_frames_output,
+        args.image_size,
         args.device
     )
 
