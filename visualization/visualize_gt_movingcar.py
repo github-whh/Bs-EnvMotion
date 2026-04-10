@@ -26,7 +26,7 @@ def save_gray_frame(arr, out_path):
 def main():
     parser = argparse.ArgumentParser(description='Visualize Ground Truth on Moving Car dataset')
     parser.add_argument('--data_root', type=str, default='./data')
-    parser.add_argument('--idx', type=int, default=1)
+    parser.add_argument('--idx', type=int, default=136)
     parser.add_argument('--n_frames_input', type=int, default=10)
     parser.add_argument('--n_frames_output', type=int, default=10)
     parser.add_argument('--image_size', type=int, default=256)

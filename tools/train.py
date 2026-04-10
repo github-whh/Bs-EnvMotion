@@ -1,4 +1,8 @@
 # Copyright (c) CAIRI AI Lab. All rights reserved
+import sys
+import os
+from pathlib import Path
+sys.path.append(os.getcwd())
 
 import os.path as osp
 import warnings

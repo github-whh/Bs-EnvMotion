@@ -1,6 +1,6 @@
 """
-Visualization script for VMRNN-B on Moving Car dataset
-Usage: python visualize_vmrnn_movingcar.py --idx 0 --checkpoint path/to/checkpoint.pth
+Visualization script for VMLSTM on Moving Car dataset
+Usage: python visualize_vmlstm_movingcar.py --idx 0 --checkpoint path/to/checkpoint.pth
 """
 import os
 import sys
@@ -96,12 +96,12 @@ def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n
     checkpoint = torch.load(checkpoint_path, map_location=device)
 
     # Setup config following the same pattern as tools/train.py
-    args = create_parser().parse_args(['--method', 'vmrnn_b', '--no_display_method_info'])
+    args = create_parser().parse_args(['--method', 'vmlstm', '--no_display_method_info'])
     config = args.__dict__
 
     # Load method-specific config file
     cfg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            'configs', 'movingcar', 'vmrnn_b.py')
+                            'configs', 'movingcar', 'vmlstm.py')
     loaded_cfg = load_config(cfg_path)
     config = update_config(config, loaded_cfg, exclude_keys=['method'])
 
@@ -133,7 +133,7 @@ def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n
     input_frames, output_frames = test_set[idx]
 
     # Add batch dimension: dataset returns (T, C, H, W) -> (B, T, C, H, W)
-    # VMRNN_B.forward(batch_x, batch_y) handles BHWC conversion internally
+    # VMLSTM.forward(batch_x, batch_y) handles BHWC conversion internally
     input_frames = input_frames.unsqueeze(0).to(device)
     output_frames = output_frames.unsqueeze(0).to(device)
 
@@ -143,7 +143,7 @@ def load_model_and_predict(checkpoint_path, data_root, idx, n_frames_input=10, n
     exp.method.to(device)
     exp.method.eval()
 
-    # Make prediction via VMRNN_B.forward (handles concat + BHWC permute internally)
+    # Make prediction via VMLSTM.forward (handles concat + BHWC permute internally)
     with torch.no_grad():
         pred_frames = exp.method(input_frames, output_frames)
 
@@ -181,7 +181,7 @@ def visualize_prediction(input_frames, pred_frames, true_frames, output_dir, idx
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Visualize VMRNN-B predictions on Moving Car dataset')
+    parser = argparse.ArgumentParser(description='Visualize VMLSTM predictions on Moving Car dataset')
     parser.add_argument('--checkpoint', type=str, default='/home/haohan/OpenSTL/OpenSTL/work_dirs/Car_VMLSTM/checkpoints/best.ckpt', help='Path to model checkpoint')
     parser.add_argument('--data_root', type=str, default='./data', help='Root directory of dataset')
     parser.add_argument('--idx', type=int, default=1, help='Index of sample to visualize')

@@ -1,11 +1,11 @@
-# Visualization for VMRNN-B on Moving Car Dataset
+# Visualization for VMLSTM on Moving Car Dataset
 
 ## 使用方法
 
 ### 基本用法
 
 ```bash
-python visualize_vmrnn_movingcar.py \
+python visualize_vmlstm_movingcar.py \
     --checkpoint path/to/checkpoint.pth \
     --idx 0 \
     --data_root ./data \
@@ -32,7 +32,7 @@ python visualize_vmrnn_movingcar.py \
 
 ```bash
 # 可视化测试集中的第5个样本
-python visualize_vmrnn_movingcar.py \
-    --checkpoint ./work_dirs/movingcar_vmrnn_b/checkpoint.pth \
+python visualize_vmlstm_movingcar.py \
+    --checkpoint ./work_dirs/movingcar_vmlstm/checkpoint.pth \
     --idx 5
 ```

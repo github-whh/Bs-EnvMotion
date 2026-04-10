@@ -1,4 +1,4 @@
-method = 'VMRNN_B'
+method = 'vmlstm'
 # model
 patch_size = 4
 depths = 6

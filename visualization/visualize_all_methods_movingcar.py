@@ -302,13 +302,13 @@ def load_simvp(checkpoint_path, data_root, idx,
             output_frames.cpu().numpy()[0])
 
 
-def load_vmrnn(checkpoint_path, data_root, idx,
+def load_vmlstm(checkpoint_path, data_root, idx,
                 n_frames_input=10, n_frames_output=10,
                 image_size=256, device='cuda'):
-    args = create_parser().parse_args(['--method', 'vmrnn_b', '--no_display_method_info'])
+    args = create_parser().parse_args(['--method', 'vmlstm', '--no_display_method_info'])
     config = args.__dict__
     cfg_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            'configs', 'movingcar', 'vmrnn_b.py')
+                            'configs', 'movingcar', 'vmlstm.py')
     loaded_cfg = load_config(cfg_path)
     config = update_config(config, loaded_cfg, exclude_keys=['method'])
     default_values = default_parser()
@@ -430,11 +430,11 @@ def main():
     # VMLSTM
     print("Loading VMLSTM...")
     ckpt_vmlstm = resolve_glob(args.ckpt_vmlstm)
-    _, vmrnn_pred, _ = load_vmrnn(
+    _, vmlstm_pred, _ = load_vmlstm(
         ckpt_vmlstm, args.data_root, args.idx,
         args.n_frames_input, args.n_frames_output,
         args.image_size, device)
-    results.append(vmrnn_pred)
+    results.append(vmlstm_pred)
 
     # results layout:
     #   0: DMD pred

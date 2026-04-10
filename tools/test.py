@@ -12,7 +12,7 @@ from openstl.utils import (create_parser, default_parser, get_dist_info, load_co
 if __name__ == '__main__':
     args = create_parser().parse_args()
     config = args.__dict__
-    args.config_file = '/home/haohan/OpenSTL/OpenSTL/configs/movingcar/vmrnn_b.py'
+    args.config_file = '/home/haohan/OpenSTL/OpenSTL/configs/movingcar/vmlstm.py'
     args.ex_name = 'Car_VMLSTM'
     args.test = True
     assert args.config_file is not None, "Config file is required for testing"

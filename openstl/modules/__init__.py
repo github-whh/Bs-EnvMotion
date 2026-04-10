@@ -13,9 +13,9 @@ from .simvp_modules import (BasicConv2d, ConvSC, GroupConv2d,
                             HorNetSubBlock, MLPMixerSubBlock, MogaSubBlock, PoolFormerSubBlock,
                             SwinSubBlock, UniformerSubBlock, VANSubBlock, ViTSubBlock, TAUSubBlock)
 from .mmvp_modules import (ResBlock, RRDB, ResidualDenseBlock_4C, Up, Conv3D, ConvLayer,
-                           MatrixPredictor3DConv, SimpleMatrixPredictor3DConv_direct, PredictModel) 
+                           MatrixPredictor3DConv, SimpleMatrixPredictor3DConv_direct, PredictModel)
 from .swinlstm_modules import UpSample, DownSample, STconvert
-from .VMRNN_modules import VSB,VMRNNCell, MUpSample, MDownSample,MSTConvert
+from .vmlstm_modules import VSB, VMLSTMCell, MSTConvert
 from .vmamba4 import VSSBlock, SS2D
 
 __all__ = [
@@ -29,6 +29,6 @@ __all__ = [
     'ResBlock', 'RRDB', 'ResidualDenseBlock_4C', 'Up', 'Conv3D', 'ConvLayer',
     'MatrixPredictor3DConv', 'SimpleMatrixPredictor3DConv_direct', 'PredictModel',
     'UpSample', 'DownSample', 'STconvert', 'VSB',
-    'STB','SwinLSTMCell', 'VSSBlock', 'SS2D',
-    'VMRNNCell', 'MUpSample', 'MDownSample', 'MSTConvert' 
+    'SwinLSTMCell', 'VSSBlock', 'SS2D',
+    'VMLSTMCell', 'MSTConvert'
 ]
