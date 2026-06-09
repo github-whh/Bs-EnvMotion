@@ -25,6 +25,7 @@ class VMLSTM_Model(nn.Module):
         frames = frames_tensor.permute(0, 1, 4, 2, 3).contiguous()
 
         input_frames = frames[:, :T]
+        target_frames = frames[:, T:]
         states = None
         next_frames = []
         last_frame = input_frames[:, -1]
@@ -32,18 +33,20 @@ class VMLSTM_Model(nn.Module):
         # Get scheduled sampling parameter
         sampling_ratio = kwargs.get('sampling_ratio', 0.0)
 
-        for i in range(T - 1):
-            # Scheduled Sampling: use predicted frame with probability sampling_ratio
-            if self.training and i > 0 and torch.rand(1).item() < sampling_ratio:
-                input_frame = next_frames[-1].detach()
-            else:
-                input_frame = input_frames[:, i]
-
+        for i in range(T):
+            input_frame = input_frames[:, i]  # 永远使用真实输入
             output, states = self.ST(input_frame, states)
             next_frames.append(output)
 
-        for i in range(total_T - T):
-            output, states = self.ST(last_frame, states)
+        last_frame = output
+        for i in range(total_T - T - 1):
+            if self.training and torch.rand(1).item() >= sampling_ratio:
+                current_input = frames[:, T + i]
+            elif self.training and torch.rand(1).item() < sampling_ratio:
+                current_input = last_frame.detach()
+            else:
+                current_input = last_frame.detach()
+            output, states = self.ST(current_input, states)
             next_frames.append(output)
             last_frame = output
 

@@ -27,14 +27,14 @@ class VMLSTM(Base_method):
         # Concatenate input and target
         ims = torch.cat([batch_x, batch_y], dim=1).permute(0, 1, 3, 4, 2).contiguous()
 
-        # Scheduled Sampling: linearly increase sampling ratio from 0 to 0.5
+        # Scheduled Sampling: linearly increase sampling ratio from 0 to 0.8
         # during the first 60% of training steps
         use_scheduled_sampling = getattr(self.hparams, 'use_scheduled_sampling', True)
-        max_sampling_ratio = 0.5
+        max_sampling_ratio = 0.8
         warmup_ratio = 0.6
 
         if not use_scheduled_sampling:
-            sampling_ratio = 0
+            sampling_ratio = 0 # 0->teacher forcing, 1->free training
         elif hasattr(self.trainer, 'max_steps') and self.trainer.max_steps > 0:
             total_steps = self.trainer.max_steps
             current_step = self.global_step
@@ -56,6 +56,6 @@ class VMLSTM(Base_method):
 
         # Log loss and sampling ratio
         self.log('train_loss', loss, on_step=True, on_epoch=True, prog_bar=True)
-        self.log('sampling_ratio', sampling_ratio, on_step=False, on_epoch=True, prog_bar=False)
+        self.log('sampling_ratio', sampling_ratio, on_step=True, on_epoch=True, prog_bar=True)
 
         return loss
